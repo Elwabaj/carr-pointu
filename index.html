@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carré pointu</title>
+<meta name="claude:search" content="Carré pointu : feuille de marque pour une variante du Yams avec paires, carré pointu, moins de 11, mini et maxi. On ajoute des joueurs, puis on touche une case pour noter les points avec des boutons de valeurs possibles, les totaux et le bonus se calculent seuls. Design sombre en négatif, blanc sur noir avec un vert électrique, comme un bloc de score de Yahtzee.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE game night, quick and friendly, nothing in the way
+   IDEA the score pad printed in negative: white ink on black card stock
+   PICTURE the score sheet itself, with drawn dice faces; logo is a die turned on its point
+   COLOUR black ground, white ink, electric green for the live column and actions, red for barré
+   TYPE Sora for figures and titles + Inter for text
+   LAYOUT one-screen app: slim header, scrolling sheet with sticky names and labels, thumb bar at the bottom */
+:root{color-scheme:dark;--bg:#0b0c0e;--ink:#f1f2f4;--mut:#8a8f99;--line:#24272d;--sec:#131519;--card:#17191e;--cob:#a6ff1f;--on:#0b0c0e;--tint:color-mix(in srgb,#a6ff1f 9%,#0b0c0e);--red:#ff5d52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column}
+header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo h1{font:800 24px/1 Sora,sans-serif;letter-spacing:-.03em;margin:0;white-space:nowrap}
+.logo svg{width:36px;height:36px;flex:none}
+.round{margin-left:auto;text-align:right;font-size:13px;opacity:.9}
+.round b{display:block;font:700 20px/1.1 Sora,sans-serif;opacity:1}
+.sheet{flex:1;overflow:auto;overscroll-behavior:contain;position:relative}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:0;text-align:center}
+thead th{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--line);vertical-align:bottom}
+.lab{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;width:7.6em;min-width:7.6em;padding:0 8px 0 max(14px,env(safe-area-inset-left,0px));border-right:1px solid var(--line)}
+thead .lab{z-index:3;font-weight:500;color:var(--mut);font-size:13px;padding-bottom:10px}
+.pl{min-width:66px;padding:10px 4px 8px;cursor:pointer}
+.pl .nm{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9em;margin:0 auto}
+.pl .tt{display:block;font:800 26px/1.1 Sora,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pl .tag{display:inline-block;font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:99px;margin-bottom:6px;visibility:hidden;background:var(--cob);color:var(--on)}
+.cur{background:var(--tint)!important}
+thead .cur .tag{visibility:visible}
+.lead .tt{color:var(--cob)}
+.rl{display:flex;align-items:center;gap:8px;min-height:46px;font-weight:500;line-height:1.15;padding:4px 0}
+.rl small{display:block;font-size:12px;color:var(--mut);font-weight:400;line-height:1.1}
+.rl svg{width:22px;height:22px;flex:none}
+.c{width:100%;height:46px;font:700 19px/1 Sora,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.c:hover{background:color-mix(in srgb,var(--cob) 8%,transparent)}
+.c.e::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--line)}
+.cur .c.e::after{content:"+";width:auto;height:auto;background:none;color:var(--cob);font:500 22px/1 Inter,sans-serif;opacity:.75}
+.c.z{color:var(--red);font-size:15px;font-weight:500}
+.c.z::before{content:"barré"}
+.c.vd{color:var(--mut);flex-direction:column;gap:3px}
+.c.vd s{text-decoration-color:var(--red);text-decoration-thickness:2px}
+.c.vd small{font:500 11px/1 Inter,sans-serif;color:var(--red)}
+.c.flash{animation:fl .6s ease-out}
+@keyframes fl{from{background:color-mix(in srgb,var(--cob) 35%,transparent)}}
+tr.sub td,tr.sub th{background:var(--sec)}
+tr.sub .lab{background:var(--sec)}
+tr.sub .rl{min-height:44px;font-weight:600}
+.sv{font:700 17px/1.1 Sora,sans-serif;font-variant-numeric:tabular-nums;padding:6px 4px}
+.sv small{display:block;font:500 12px/1.2 Inter,sans-serif;color:var(--mut);white-space:nowrap}
+.sv .up{color:var(--cob)}.sv .dn{color:var(--red)}
+.meter{height:4px;border-radius:4px;background:var(--line);margin:5px auto 0;width:70%;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--cob);border-radius:4px}
+.bon{color:var(--red)}
+tr.tot td,tr.tot th{background:var(--sec);border-top:2px solid var(--line)}
+tr.tot .sv{font-size:22px;padding:12px 4px}
+.sep th{height:14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.note{font-size:13px;color:var(--mut);padding:14px max(14px,env(safe-area-inset-left,0px)) 24px}
+.note button{color:var(--cob);font-weight:600;text-decoration:underline;padding:0}
+.bar{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);background:var(--bg);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.turn{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn b{font-family:Sora,sans-serif}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--sec);border:1px solid var(--line);white-space:nowrap}
+.btn svg{width:18px;height:18px}
+.btn.pri{background:var(--cob);border-color:var(--cob);color:var(--on)}
+.btn:disabled{opacity:.4;cursor:default}
+.bd{position:fixed;inset:0;background:rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.dlg{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--card);border-radius:22px 22px 0 0;max-height:88%;overflow:auto;padding:10px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));transform:translateY(calc(100% + 40px));transition:transform .25s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto;box-shadow:0 -1px 0 var(--line)}
+.open .bd{opacity:1;pointer-events:auto}
+.open .dlg{transform:none}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}
+.dlg h2{font:700 24px/1.1 Sora,sans-serif;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:10px}
+.dlg h2 svg{width:28px;height:28px}
+.dlg .who{color:var(--cob)}
+.hint{color:var(--mut);margin:4px 0 16px;font-size:15px}
+.opts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.s6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.opts.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.s2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.o{min-height:56px;border-radius:14px;background:var(--sec);border:1px solid var(--line);font:700 22px/1 Sora,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px}
+.o small{font:500 12px/1 Inter,sans-serif;color:var(--mut)}
+.s6 .o{min-height:48px;font-size:18px;border-radius:12px}
+.s2 .o{min-height:96px;font-size:34px}
+.o:hover{border-color:var(--cob)}
+.o:disabled{opacity:.28;cursor:not-allowed;border-color:var(--line)}
+.o.sel{background:var(--cob);border-color:var(--cob);color:var(--on)}
+.o.sel small{color:var(--on)}
+.o.x{color:var(--red)}
+.o.x.sel{background:var(--red);border-color:var(--red);color:var(--on)}
+.wide{grid-column:1/-1;min-height:48px;font:600 16px/1 Inter,sans-serif;flex-direction:row}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts .btn{flex:1}
+.plist{display:grid;gap:8px;margin-bottom:12px}
+.prow{display:flex;gap:8px;align-items:center}
+.prow span{font:700 15px Sora,sans-serif;color:var(--mut);width:1.4em;text-align:center}
+.prow input{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter,sans-serif;padding:0 14px}
+.prow button{width:44px;height:44px;border-radius:12px;color:var(--mut);font-size:22px}
+.rank{list-style:none;margin:6px 0 0;padding:0}
+.rank li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rank .pos{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:800 18px Sora,sans-serif;background:var(--sec)}
+.rank li:first-child .pos{background:var(--cob);color:var(--on)}
+.rank .n{flex:1;font-weight:600;font-size:17px}
+.rank .p{font:800 26px Sora,sans-serif;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.3;width:max-content;transition:.2s;z-index:9;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:var(--bg);font-weight:700;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bg) 15%,transparent)}
+@media(min-width:720px){.lab{width:11em}.pl{min-width:96px}.pl .tt{font-size:30px}.c{height:50px;font-size:21px}.rl{min-height:50px}.dlg{border-radius:22px;bottom:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="logo"><svg id="logo" viewBox="0 0 40 40" aria-hidden="true"></svg><h1>Carré pointu</h1></div>
+    <div class="round" id="round"></div>
+  </header>
+  <main class="sheet" id="sheet">
+    <table id="tbl"></table>
+    <p class="note" id="note"></p>
+  </main>
+  <div class="bar">
+    <div class="turn" id="turn"></div>
+    <button class="btn" id="undo" aria-label="Annuler le dernier coup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+    <button class="btn pri" id="newg" aria-label="Nouvelle partie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Partie</button>
+  </div>
+</div>
+<div id="modal">
+  <div class="bd" id="bd"></div>
+  <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="grab"></div><div id="dc"></div></div>
+</div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
+<script>
+{
+const CATS=[
+{id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
+{id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
+{id:'u3',name:'Trois',n:3,hint:'Total des dés montrant 3'},
+{id:'u4',name:'Quatre',n:4,hint:'Total des dés montrant 4'},
+{id:'u5',name:'Cinq',n:5,hint:'Total des dés montrant 5'},
+{id:'u6',name:'Six',n:6,hint:'Total des dés montrant 6'},
+{id:'pa',name:'Paire',t:'sum',vals:[2,4,6,8,10,12],lab:v=>'2 × '+v/2,sub:'somme 2 dés',hint:'2 dés identiques · on compte la somme des 2 dés'},
+{id:'dp',name:'Double paire',t:'sum',vals:[4,6,8,10,12,14,16,18,20,22,24],sub:'somme 4 dés',hint:'2 paires (un carré compte aussi) · on compte la somme des 4 dés'},
+{id:'dpp',name:'Double paire pointue',t:'fix',v:35,sub:'35 pts',hint:'Une double paire + un as'},
+{id:'br',name:'Brelan',t:'sum',sub:'somme des dés',hint:'3 dés identiques · on compte la somme des 5 dés'},
+{id:'fu',name:'Full',t:'fix',v:25,sub:'25 pts',hint:'Un brelan et une paire'},
+{id:'ca',name:'Carré',t:'fix',v:40,sub:'40 pts',hint:'4 dés identiques'},
+{id:'cap',name:'Carré pointu',t:'fix',v:80,sub:'80 pts',hint:'Un carré + un as'},
+{id:'ps',name:'Petite suite',t:'fix',v:30,sub:'30 pts',hint:'4 dés qui se suivent · va par paire avec la Grande suite : si l’une est barrée, aucune des deux ne compte'},
+{id:'gs',name:'Grande suite',t:'fix',v:50,sub:'50 pts',hint:'5 dés qui se suivent · va par paire avec la Petite suite : si l’une est barrée, aucune des deux ne compte'},
+{id:'ya',name:'Yams',t:'fix',v:100,sub:'100 pts',hint:'5 dés identiques'},
+{id:'mi',name:'Mini',t:'sum',sub:'somme des dés',hint:'Somme des 5 dés, sous le Maxi · si l’un des deux est barré, aucun ne compte'},
+{id:'ma',name:'Maxi',t:'sum',sub:'somme des dés',hint:'Somme des 5 dés, au-dessus du Mini · si l’un des deux est barré, aucun ne compte'},
+{id:'m11',name:'Moins de 11',t:'sum',vals:[5,6,7,8,9,10],sub:'somme des dés',hint:'Total des 5 dés de 10 ou moins · on compte la somme'}];
+const PAIR={ps:'gs',gs:'ps',mi:'ma',ma:'mi'},NAME=id=>CATS.find(x=>x.id===id).name;
+const voided=(p,id)=>PAIR[id]&&S.scores[p][PAIR[id]]===0&&S.scores[p][id]>0;
+const UP=CATS.slice(0,6),LO=CATS.slice(6),BONUS_AT=64,BONUS=35,KEY='yams-classic-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const face=(n,fill='var(--card)',pip='var(--ink)',edge='var(--line)')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="9" fill="'+fill+'" stroke="'+edge+'" stroke-width="2"/>'+PIPS[n].map(i=>'<circle cx="'+(11+(i%3)*9)+'" cy="'+(11+Math.floor(i/3)*9)+'" r="3.6" fill="'+pip+'"/>').join('')+'</svg>';
+$('logo').innerHTML='<rect x="8.5" y="8.5" width="23" height="23" rx="5" transform="rotate(45 20 20)" fill="none" stroke="currentColor" stroke-width="2.4"/>'+[[20,11.5],[11.5,20],[28.5,20],[20,28.5],[20,20]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.4" fill="currentColor"/>').join('');
+
+const sample=()=>({players:['Léa','Hugo','Inès'],sample:true,hist:[],scores:[
+{u1:3,u3:9,u5:15,br:22,fu:25,ps:30,ma:26},
+{u2:6,u4:16,u6:24,ca:40,gs:50,ya:0,mi:9},
+{u1:2,u2:8,u6:18,br:17,fu:25,ya:100}]});
+const fresh=names=>({players:names,sample:false,hist:[],scores:names.map(()=>({}))});
+const valid=d=>d&&Array.isArray(d.players)&&d.players.length&&Array.isArray(d.scores)&&d.scores.length===d.players.length;
+let S;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return valid(d)?d:null}catch(e){return null}};
+
+const has=(p,c)=>S.scores[p][c]!=null;
+const filled=p=>CATS.filter(c=>has(p,c.id)).length;
+function calc(p){
+  const s=S.scores[p];let up=0,par=0,max=0,lo=0;
+  for(const c of UP){if(s[c.id]!=null){up+=s[c.id];par+=3*c.n}else max+=5*c.n}
+  for(const c of LO)if(!voided(p,c.id))lo+=s[c.id]||0;
+  const bonus=up>=BONUS_AT?BONUS:0,upDone=UP.every(c=>s[c.id]!=null);
+  return{up,par,lo,bonus,total:up+bonus+lo,dead:!bonus&&(upDone||up+max<BONUS_AT),need:BONUS_AT-up};
+}
+const current=()=>{let b=-1,m=99;S.players.forEach((_,p)=>{const f=filled(p);if(f<m&&f<CATS.length){m=f;b=p}});return b};
+const over=()=>S.players.every((_,p)=>filled(p)===CATS.length);
+
+function render(flash){
+  const P=S.players,cur=current(),R=P.map((_,p)=>calc(p)),best=Math.max(...R.map(r=>r.total));
+  const cls=p=>p===cur?' class="cur"':'';
+  const head='<thead><tr><th class="lab">Joueurs</th>'+P.map((n,p)=>'<th class="pl'+(p===cur?' cur':'')+(R[p].total===best&&best>0?' lead':'')+'" data-p="'+p+'"><span class="tag">À jouer</span><span class="nm">'+esc(n)+'</span><span class="tt">'+R[p].total+'</span></th>').join('')+'</tr></thead>';
+  const row=c=>'<tr><th class="lab" scope="row"><div class="rl">'+(c.n?face(c.n):'')+'<div>'+c.name+(c.sub?'<small>'+c.sub+'</small>':'')+'</div></div></th>'+P.map((_,p)=>{
+    const v=S.scores[p][c.id],e=v==null,z=v===0,f=flash&&flash.p===p&&flash.c===c.id,vd=voided(p,c.id);
+    return '<td'+cls(p)+'><button class="c'+(e?' e':'')+(z?' z':'')+(vd?' vd':'')+(f?' flash':'')+'" data-p="'+p+'" data-c="'+c.id+'" aria-label="'+esc(P[p])+', '+c.name+(e?', vide':', '+v)+(vd?', annulé':'')+'">'+(e||z?'':vd?'<s>'+v+'</s><small>annulé</small>':v)+'</button></td>'}).join('')+'</tr>';
+  const sub=(label,fn)=>'<tr class="sub"><th class="lab" scope="row"><div class="rl">'+label+'</div></th>'+R.map((r,p)=>'<td'+cls(p)+'><div class="sv">'+fn(r)+'</div></td>').join('')+'</tr>';
+  const diff=r=>{const d=r.up-r.par;return r.par?'<small class="'+(d>0?'up':'dn')+'">'+(d>=0?'+':'−')+Math.abs(d)+'</small>':'<small>&nbsp;</small>'};
+  $('tbl').innerHTML=head+'<tbody>'+UP.map(row).join('')+
+    sub('Sous-total',r=>r.up+'<span class="meter"><i style="width:'+Math.min(100,r.up/BONUS_AT*100)+'%"></i></span>'+diff(r))+
+    sub('<div>Bonus<small>dès '+BONUS_AT+' pts</small></div>',r=>r.bonus?'<span class="bon">+'+BONUS+'</span>':r.dead?'<span style="color:var(--mut)">0</span>':'<small>reste '+r.need+'</small>')+
+    '<tr class="sep"><th colspan="'+(P.length+1)+'"></th></tr>'+LO.map(row).join('')+
+    '<tr class="tot"><th class="lab" scope="row"><div class="rl">Total</div></th>'+R.map((r,p)=>'<td'+cls(p)+'><div class="sv">'+r.total+'</div></td>').join('')+'</tr></tbody>';
+  const done=Math.max(...P.map((_,p)=>filled(p)));
+  $('round').innerHTML='Tour<b>'+Math.min(CATS.length,Math.min(...P.map((_,p)=>filled(p)))+1)+' / '+CATS.length+'</b>';
+  $('turn').innerHTML=cur<0?'<b>Partie terminée</b>':'À <b>'+esc(P[cur])+'</b> de jouer';
+  $('undo').disabled=!S.hist.length;
+  $('note').innerHTML=S.sample?'Partie d’exemple pour tester. <button id="ns">Lancer une vraie partie</button>':'Touchez une case pour noter ou corriger un score, et un nom pour le modifier. Sous le sous-total : avance ou retard sur la moyenne (3 dés par chiffre), soit 63 points : il en faut 64 pour le bonus.';
+  save();
+  return done;
+}
+
+/* ---------- bottom sheet ---------- */
+let onClose=null;
+function openDlg(html){$('dc').innerHTML=html;$('modal').classList.add('open');setTimeout(()=>{const f=$('dc').querySelector('.sel,.o,input');f&&f.focus({preventScroll:true})},60)}
+function closeDlg(){$('modal').classList.remove('open');const f=onClose;onClose=null;f&&f()}
+
+function scoreDlg(p,cid){
+  const c=CATS.find(x=>x.id===cid),v=S.scores[p][cid],sel=x=>v===x?' sel':'';
+  let opts,cl='',extra='';const pv=PAIR[cid]?S.scores[p][PAIR[cid]]:null;
+  if(pv===0)extra=NAME(PAIR[cid])+' barrée : cette case ne comptera pas.';else if(pv>0)extra='Barrer ici annule aussi '+NAME(PAIR[cid])+' ('+pv+').';
+  if(c.n){opts=[1,2,3,4,5].map(k=>'<button class="o'+sel(k*c.n)+'" data-v="'+k*c.n+'">'+k*c.n+'<small>'+k+' dé'+(k>1?'s':'')+'</small></button>').join('')+'<button class="o x'+sel(0)+'" data-v="0">0<small>barré</small></button>'}
+  else if(c.t==='sum'){cl=' s6';opts='';const sc=S.scores[p],mi=sc.mi||0,ma=sc.ma||0;
+    const ok=i=>cid==='mi'?!ma||i<ma:cid==='ma'?!mi||i>mi:true;
+    if(cid==='mi'&&ma)extra='Doit être inférieur au Maxi ('+ma+'). '+extra;if(cid==='ma'&&mi)extra='Doit être supérieur au Mini ('+mi+'). '+extra;
+    const vals=c.vals||Array.from({length:26},(_,k)=>k+5);if(c.lab)cl=' s3';
+    for(const i of vals)opts+='<button class="o'+sel(i)+'" data-v="'+i+'"'+(ok(i)?'':' disabled aria-disabled="true"')+'>'+i+(c.lab?'<small>'+c.lab(i)+'</small>':'')+'</button>';opts+='<button class="o x wide'+sel(0)+'" data-v="0">Barrer la case · 0</button>'}
+  else{cl=' s2';opts='<button class="o'+sel(c.v)+'" data-v="'+c.v+'">'+c.v+'<small>réussi</small></button><button class="o x'+sel(0)+'" data-v="0">0<small>barré</small></button>'}
+  openDlg('<h2 id="dt">'+(c.n?face(c.n):'')+c.name+' · <span class="who">'+esc(S.players[p])+'</span></h2><p class="hint">'+c.hint+(extra?'<br><b style="color:var(--ink)">'+extra+'</b>':'')+'</p><div class="opts'+cl+'" id="opts">'+opts+'</div><div class="acts">'+(v!=null?'<button class="btn" id="clr">Vider la case</button>':'')+'<button class="btn" id="cx">Fermer</button></div>');
+  $('opts').onclick=e=>{const b=e.target.closest('[data-v]');if(b){setScore(p,cid,+b.dataset.v);closeDlg()}};
+  $('cx').onclick=closeDlg;
+  if($('clr'))$('clr').onclick=()=>{setScore(p,cid,null);closeDlg()};
+}
+
+function setScore(p,cid,val){
+  const prev=S.scores[p][cid]??null;if(prev===val)return;
+  S.hist.push({p,c:cid,prev});if(S.hist.length>200)S.hist.shift();
+  if(val==null)delete S.scores[p][cid];else S.scores[p][cid]=val;
+  render({p,c:cid});
+  const c=CATS.find(x=>x.id===cid);
+  const pv=PAIR[cid]?S.scores[p][PAIR[cid]]:null;
+  toast(S.players[p]+' · '+c.name+' : '+(val==null?'vidé':val===0?'barré':val)+(val===0&&pv>0?' · '+NAME(PAIR[cid])+' annulée':''));
+  if(over())setTimeout(endDlg,500);else focusCur();
+}
+function undo(){
+  const h=S.hist.pop();if(!h)return;
+  if(h.prev==null)delete S.scores[h.p][h.c];else S.scores[h.p][h.c]=h.prev;
+  render({p:h.p,c:h.c});hideToast();
+}
+function focusCur(){const th=document.querySelector('thead .cur');if(th){const sc=$('sheet'),lab=document.querySelector('thead .lab').offsetWidth;const l=th.offsetLeft-lab,r=th.offsetLeft+th.offsetWidth;if(l<sc.scrollLeft||r>sc.scrollLeft+sc.clientWidth)sc.scrollTo({left:Math.max(0,l-8),behavior:'smooth'})}}
+
+let tt;
+function toast(m){$('tmsg').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(hideToast,4000)}
+function hideToast(){$('toast').classList.remove('on')}
+
+function setupDlg(){
+  const names=S.sample?['','']:S.players.slice();
+  const draw=()=>{
+    $('plist').innerHTML=names.map((n,i)=>'<div class="prow"><span>'+(i+1)+'</span><input id="pn'+i+'" value="'+esc(n)+'" placeholder="Joueur '+(i+1)+'" maxlength="16" autocomplete="off" enterkeyhint="next"><button data-rm="'+i+'" aria-label="Retirer"'+(names.length<2?' disabled':'')+'>×</button></div>').join('');
+    $('addp').disabled=names.length>=8;
+  };
+  openDlg('<h2 id="dt">Nouvelle partie</h2><p class="hint">Jusqu’à 8 joueurs, dans l’ordre du tour.</p><div class="plist" id="plist"></div><button class="btn" id="addp" style="width:100%">+ Ajouter un joueur</button><div class="acts">'+(S.sample?'':'<button class="btn" id="again">Rejouer, mêmes joueurs</button>')+'<button class="btn pri" id="go">Commencer</button></div>');
+  draw();
+  const sync=()=>names.forEach((_,i)=>names[i]=$('pn'+i).value);
+  $('plist').onclick=e=>{const b=e.target.closest('[data-rm]');if(b&&names.length>1){sync();names.splice(+b.dataset.rm,1);draw()}};
+  $('addp').onclick=()=>{sync();names.push('');draw();$('pn'+(names.length-1)).focus()};
+  $('go').onclick=()=>{sync();S=fresh(names.map((n,i)=>n.trim()||'Joueur '+(i+1)));render();closeDlg();$('sheet').scrollTo(0,0)};
+  if($('again'))$('again').onclick=()=>{S=fresh(S.players.slice());render();closeDlg();$('sheet').scrollTo(0,0)};
+}
+
+function endDlg(){
+  const R=S.players.map((n,p)=>({n,t:calc(p).total})).sort((a,b)=>b.t-a.t);
+  let pos=0;
+  openDlg('<h2 id="dt">Partie terminée</h2><p class="hint">'+esc(R[0].n)+' gagne avec '+R[0].t+' points.</p><ol class="rank">'+R.map((r,i)=>{if(i===0||r.t<R[i-1].t)pos=i+1;return'<li><span class="pos">'+pos+'</span><span class="n">'+esc(r.n)+'</span><span class="p">'+r.t+'</span></li>'}).join('')+'</ol><div class="acts"><button class="btn" id="cx">Voir la feuille</button><button class="btn pri" id="rev">Revanche</button></div>');
+  $('cx').onclick=closeDlg;
+  $('rev').onclick=()=>{S=fresh(S.players.slice());render();closeDlg();$('sheet').scrollTo(0,0)};
+}
+
+/* ---------- events ---------- */
+$('sheet').addEventListener('click',e=>{
+  if(e.target.id==='ns')return setupDlg();
+  const b=e.target.closest('.c');if(b)return scoreDlg(+b.dataset.p,b.dataset.c);
+  const h=e.target.closest('th.pl');if(h)renameDlg(+h.dataset.p);
+});
+function renameDlg(p){
+  openDlg('<h2 id="dt">Renommer</h2><p class="hint">Nom affiché en haut de la colonne.</p><div class="prow"><input id="rn" value="'+esc(S.players[p])+'" maxlength="16" autocomplete="off"></div><div class="acts"><button class="btn" id="cx">Annuler</button><button class="btn pri" id="ok">Valider</button></div>');
+  const ok=()=>{const v=$('rn').value.trim();if(v){S.players[p]=v;render()}closeDlg()};
+  $('ok').onclick=ok;$('cx').onclick=closeDlg;$('rn').onkeydown=e=>{if(e.key==='Enter')ok()};
+}
+$('bd').onclick=closeDlg;
+$('undo').onclick=undo;$('tundo').onclick=undo;
+$('newg').onclick=setupDlg;
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('modal').classList.contains('open'))closeDlg();
+  else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!$('modal').classList.contains('open')){e.preventDefault();undo()}
+});
+
+function start(d){S=valid(d)?d:(load()||sample());S.scores.forEach(x=>delete x.ch);S.hist=S.hist.filter(h=>h.c!=='ch');render();focusCur()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
