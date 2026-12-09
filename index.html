@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0c0e">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Carré pointu">
@@ -22,7 +22,7 @@
    COLOUR black ground, white ink, electric green for the live column and actions, red for barré
    TYPE Sora for figures and titles + Inter for text
    LAYOUT one-screen app: slim header, scrolling sheet with sticky names and labels, thumb bar at the bottom */
-:root{color-scheme:dark;--bg:#0b0c0e;--ink:#f1f2f4;--mut:#8a8f99;--line:#24272d;--sec:#131519;--card:#17191e;--cob:#a6ff1f;--on:#0b0c0e;--tint:color-mix(in srgb,#a6ff1f 9%,#0b0c0e);--red:#ff5d52}
+:root{color-scheme:dark;--bg:#000000;--ink:#f1f2f4;--mut:#8a8f99;--line:#24272d;--sec:#131519;--card:#17191e;--cob:#a6ff1f;--on:#000000;--tint:color-mix(in srgb,#a6ff1f 9%,#000000);--red:#ff5d52}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -229,7 +229,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='0.16';
+const VERSION='0.17';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -257,7 +257,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const face=(n,fill='var(--card)',pip='var(--ink)',edge='var(--line)')=>'<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="9" fill="'+fill+'" stroke="'+edge+'" stroke-width="2"/>'+PIPS[n].map(i=>'<circle cx="'+(11+(i%3)*9)+'" cy="'+(11+Math.floor(i/3)*9)+'" r="3.6" fill="'+pip+'"/>').join('')+'</svg>';
 /* The app icon: a die standing on its sharp point. */
-const MARK='<path d="M256,68 L100,224 Q68,256 100,288 L224,412 Q256,444 256,424.8 L256,68 Z" fill="#a6ff1f"/><path d="M256,68 L412,224 Q444,256 412,288 L288,412 Q256,444 256,424.8 L256,68 Z" fill="#86dc0c"/>'+[[256,155],[357,256],[256,357],[155,256],[256,256]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="27" fill="#0b0c0e"/>').join('');
+const MARK='<path d="M256,68 L100,224 Q68,256 100,288 L224,412 Q256,444 256,424.8 L256,68 Z" fill="#a6ff1f"/><path d="M256,68 L412,224 Q444,256 412,288 L288,412 Q256,444 256,424.8 L256,68 Z" fill="#86dc0c"/>'+[[256,155],[357,256],[256,357],[155,256],[256,256]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="27" fill="#000000"/>').join('');
 document.querySelectorAll('[data-mark]').forEach(m=>{m.setAttribute('viewBox','62 62 388 388');m.innerHTML=MARK});
 
 /* ---------- state ---------- */
