@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Carré pointu</title>
 <meta name="claude:search" content="Carré pointu : feuille de marque pour une variante du Yams avec paires, carré pointu, moins de 11, mini et maxi. On ajoute des joueurs, puis on touche une case pour noter les points avec des boutons de valeurs possibles, les totaux et le bonus se calculent seuls. Design sombre en négatif, blanc sur noir avec un vert électrique, comme un bloc de score de Yahtzee.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carré pointu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -316,7 +324,7 @@ document.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!$('modal').classList.contains('open')){e.preventDefault();undo()}
 });
 
-const VERSION='4';
+const VERSION='5';
 /* Checks the live file for a newer VERSION, skipping the browser cache. */
 async function checkUpdate(){
   if(!/^https?:$/.test(location.protocol))return;
