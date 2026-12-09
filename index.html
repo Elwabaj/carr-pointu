@@ -151,8 +151,11 @@ body:not([data-view=game]) .round{display:none}
 .mi small{display:block;font-weight:400;font-size:14px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi.pri{background:var(--cob);border-color:var(--cob);color:var(--on)}
 .swipe{position:relative;overflow:hidden;touch-action:pan-y;border-radius:18px}
-.swipe.drag,.swipe.open{background:var(--red)}
-.swipe .act{position:absolute;top:0;right:0;bottom:0;width:96px;font-size:14px;background:var(--red);color:var(--on);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.swipe.drag,.swipe.open,.swipe.gone{background:var(--red)}
+.swipe .act{transition:width .25s cubic-bezier(.2,.8,.2,1)}
+.swipe.drag .act{transition:none}
+.swipe.full .act{flex-direction:row;justify-content:flex-start;gap:8px;padding-left:24px}
+.swipe .act{position:absolute;top:0;right:0;bottom:0;width:96px;background:var(--red);color:var(--on);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .swipe .act svg{width:22px;height:22px}
 .swipe .mi{position:relative;width:100%;border-radius:0;border:0;transition:transform .25s cubic-bezier(.2,.8,.2,1);user-select:none;-webkit-user-select:none}
 .swipe.drag .mi{transition:none}
@@ -226,7 +229,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='0.15';
+const VERSION='0.16';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -336,17 +339,25 @@ function renderHome(){
 /* Resume row: swipe left to reveal "Annuler", like an iOS list row. */
 function swipeRow(){
   const sw=$('sw'),fg=$('mResume'),W=$('mCancel').offsetWidth;let x0=null,y0=0,dx=0,open=false,moved=false,lock=null;
-  const setOpen=o=>{open=o;sw.classList.toggle('open',o);fg.style.transform=o?'translateX(-'+W+'px)':''};
+  const act=$('mCancel');
+  const setOpen=o=>{open=o;sw.classList.toggle('open',o);sw.classList.remove('full');act.style.width='';fg.style.transform=o?'translateX(-'+W+'px)':''};
   sw.addEventListener('pointerdown',e=>{if(e.target.closest('#mCancel'))return;x0=e.clientX;y0=e.clientY;dx=open?-W:0;moved=false;lock=null});
   sw.addEventListener('pointermove',e=>{if(x0==null)return;const mx=e.clientX-x0,my=e.clientY-y0;
     if(lock==null&&(Math.abs(mx)>8||Math.abs(my)>8)){lock=Math.abs(mx)>Math.abs(my)?'x':'y';if(lock==='x'){try{sw.setPointerCapture(e.pointerId)}catch(_){}sw.classList.add('drag')}}
-    if(lock!=='x')return;moved=true;let v=(open?-W:0)+mx;if(v<-W)v=-W+(v+W)*0.3;dx=Math.min(0,v);fg.style.transform='translateX('+dx+'px)'});
-  const up=()=>{if(x0==null)return;x0=null;sw.classList.remove('drag');if(lock==='x')setOpen(dx<-W/2)};
+    if(lock!=='x')return;moved=true;const full=sw.offsetWidth;dx=Math.min(0,Math.max(-full,(open?-W:0)+mx));
+    fg.style.transform='translateX('+dx+'px)';act.style.width=Math.max(W,-dx)+'px';sw.classList.toggle('full',-dx>full*0.6)});
+  /* A full swipe (past 60% of the width) cancels at once, like deleting an iPhone alarm; a short one reveals the button. */
+  const up=()=>{if(x0==null)return;x0=null;sw.classList.remove('drag');if(lock!=='x')return;
+    if(sw.classList.contains('full')){sw.classList.add('gone');fg.style.transform='translateX(-100%)';act.style.width='100%';setTimeout(cancelGame,220)}else setOpen(dx<-W/2)};
   sw.addEventListener('pointerup',up);sw.addEventListener('pointercancel',up);
   fg.onclick=()=>{if(moved){moved=false;return}if(open)return setOpen(false);show('game')};
   $('mCancel').onclick=()=>{
     openDlg('<h2 id="dt">Annuler la partie en cours ?</h2><p class="hint">'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'. Les points notés seront perdus et la partie ne comptera pas dans les scores.</p><div class="acts"><button class="btn no" id="cx">Garder</button><button class="btn pri" id="ok" style="background:var(--red);border-color:var(--red)">Annuler la partie</button></div>');
-    $('cx').onclick=()=>{closeDlg();setOpen(false)};$('ok').onclick=()=>{S=null;save();closeDlg();renderHome()};};
+    $('cx').onclick=()=>{closeDlg();setOpen(false)};$('ok').onclick=()=>{closeDlg();cancelGame()};};
+}
+function cancelGame(){
+  const prev=S;S=null;save();renderHome();
+  toast('Partie annulée','Restaurer',()=>{S=prev;save();renderHome();hideToast()});
 }
 function renderScores(){
   if(!H.length){$('scores').innerHTML='<div class="empty"><b>Pas encore de scores</b>Chaque partie terminée s’enregistre ici, avec les noms, la date et la grille complète.</div>';return}
@@ -416,7 +427,7 @@ function undo(){
 function focusCur(){const th=document.querySelector('#tbl thead .cur');if(th){const sc=$('sheet'),lab=document.querySelector('#tbl thead .lab').offsetWidth;const l=th.offsetLeft-lab,r=th.offsetLeft+th.offsetWidth;if(l<sc.scrollLeft||r>sc.scrollLeft+sc.clientWidth)sc.scrollTo({left:Math.max(0,l-8),behavior:'smooth'})}}
 
 let tt;
-function toast(m){$('tmsg').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(hideToast,4000)}
+function toast(m,label='Annuler',fn=undo){$('tmsg').textContent=m;$('tundo').textContent=label;$('tundo').onclick=fn;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(hideToast,5000)}
 function hideToast(){$('toast').classList.remove('on')}
 
 function begin(names){S=fresh(names);closeDlg();show('game');$('sheet').scrollTo(0,0)}
@@ -467,7 +478,7 @@ $('bd').onclick=closeDlg;
   const end=()=>{if(sy==null)return;sy=null;const fast=dy>30&&dy/Math.max(1,Date.now()-t0)>0.6;
     dlg.classList.remove('drag');dlg.style.transform='';bd.style.opacity='';if(dy>dlg.offsetHeight*0.25||fast)closeDlg();dy=0};
   dlg.addEventListener('touchend',end);dlg.addEventListener('touchcancel',end);}
-$('undo').onclick=undo;$('tundo').onclick=undo;
+$('undo').onclick=undo;
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('modal').classList.contains('open'))closeDlg();
   else if(view==='game'&&(e.ctrlKey||e.metaKey)&&e.key==='z'&&!$('modal').classList.contains('open')){e.preventDefault();undo()}
