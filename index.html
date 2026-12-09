@@ -22,7 +22,7 @@
    COLOUR black ground, white ink, electric green for the live column and actions, red for barré
    TYPE Sora for figures and titles + Inter for text
    LAYOUT one-screen app: slim header, scrolling sheet with sticky names and labels, thumb bar at the bottom */
-:root{color-scheme:dark;--bg:#0b0c0e;--ink:#f1f2f4;--mut:#8a8f99;--line:#24272d;--sec:#131519;--card:#17191e;--cob:#a6ff1f;--on:#0b0c0e;--tint:color-mix(in srgb,#a6ff1f 9%,#0b0c0e);--red:#ff5fa2}
+:root{color-scheme:dark;--bg:#0b0c0e;--ink:#f1f2f4;--mut:#8a8f99;--line:#24272d;--sec:#131519;--card:#17191e;--cob:#a6ff1f;--on:#0b0c0e;--tint:color-mix(in srgb,#a6ff1f 9%,#0b0c0e);--red:#ff5d52}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -74,7 +74,7 @@ tr.sub .rl{min-height:44px;font-weight:600}
 tr.tot td,tr.tot th{background:var(--sec);border-top:2px solid var(--line)}
 tr.tot .sv{font-size:22px;padding:12px 4px}
 .sep th{height:14px;border-bottom:1px solid var(--line);background:var(--bg)}
-.note{font-size:13px;color:var(--mut);padding:14px max(14px,env(safe-area-inset-left,0px)) 24px}
+.note{font-size:13px;color:var(--mut);text-align:center;padding:14px max(14px,env(safe-area-inset-left,0px)) 24px}
 .note button{color:var(--cob);font-weight:600;text-decoration:underline;padding:0}
 .bar{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);background:var(--bg);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .turn{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -150,6 +150,10 @@ body:not([data-view=game]) .round{display:none}
 .mi span{flex:1}
 .mi small{display:block;font-weight:400;font-size:14px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi.pri{background:var(--cob);border-color:var(--cob);color:var(--on)}
+.mrow{display:flex;gap:10px}
+.mrow .mi{flex:1}
+.mx{flex:none;width:64px;border-radius:18px;background:var(--sec);border:1px solid var(--line);color:var(--red);display:grid;place-items:center}
+.mx svg{width:22px;height:22px}
 .mi.pri small{color:color-mix(in srgb,var(--on) 70%,transparent)}
 .mi b{font:700 15px Sora,sans-serif;color:var(--mut)}
 .ver{text-align:center;font-size:13px;color:var(--mut)}
@@ -220,7 +224,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='9';
+const VERSION='0.10';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -304,6 +308,7 @@ function grid(st,o={}){
 let view='home',detailId=null;
 function show(v,id){
   view=v;if(id!==undefined)detailId=id;
+  if(v!=='game')hideToast();
   document.body.dataset.view=v;
   $('htitle').textContent=v==='scores'?'Scores':v==='detail'?'Partie':'Carré pointu';
   $('hb').setAttribute('aria-label',v==='detail'?'Retour aux scores':'Retour au menu');
@@ -319,11 +324,13 @@ const ICON={
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>'};
 function renderHome(){
   const live=S&&!over(S);
-  $('menu').innerHTML=(live?'<button class="mi pri" id="mResume">'+ICON.play+'<span>Reprendre la partie<small>'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'</small></span></button>':'')+
+  $('menu').innerHTML=(live?'<div class="mrow"><button class="mi pri" id="mResume">'+ICON.play+'<span>Reprendre la partie<small>'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'</small></span></button><button class="mx" id="mCancel" aria-label="Annuler la partie en cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>':'')+
     '<button class="mi'+(live?'':' pri')+'" id="mNew">'+ICON.plus+'<span>Nouvelle partie</span></button>'+
     '<button class="mi" id="mScores">'+ICON.list+'<span>Scores<small>'+(H.length?H.length+' partie'+(H.length>1?'s':'')+' terminée'+(H.length>1?'s':''):'Aucune partie terminée')+'</small></span></button>';
   $('verHome').textContent='Version '+VERSION;
-  if($('mResume'))$('mResume').onclick=()=>show('game');
+  if($('mResume')){$('mResume').onclick=()=>show('game');$('mCancel').onclick=()=>{
+    openDlg('<h2 id="dt">Annuler la partie en cours ?</h2><p class="hint">'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'. Les points notés seront perdus et la partie ne comptera pas dans les scores.</p><div class="acts"><button class="btn no" id="cx">Garder</button><button class="btn pri" id="ok" style="background:var(--red);border-color:var(--red)">Annuler la partie</button></div>');
+    $('cx').onclick=closeDlg;$('ok').onclick=()=>{S=null;save();closeDlg();renderHome()};}}
   $('mNew').onclick=setupDlg;$('mScores').onclick=()=>show('scores');
 }
 function renderScores(){
