@@ -150,10 +150,13 @@ body:not([data-view=game]) .round{display:none}
 .mi span{flex:1}
 .mi small{display:block;font-weight:400;font-size:14px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mi.pri{background:var(--cob);border-color:var(--cob);color:var(--on)}
-.mrow{display:flex;gap:10px}
-.mrow .mi{flex:1}
-.mx{flex:none;width:64px;border-radius:18px;background:var(--sec);border:1px solid var(--line);color:var(--red);display:grid;place-items:center}
-.mx svg{width:22px;height:22px}
+.swipe{position:relative;border-radius:18px;overflow:hidden;touch-action:pan-y;background:var(--red)}
+.swipe .act{position:absolute;top:0;right:0;bottom:0;width:110px;color:var(--on);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.swipe .act svg{width:22px;height:22px}
+.swipe .mi{position:relative;width:100%;border-radius:0;border:0;transition:transform .25s cubic-bezier(.2,.8,.2,1);user-select:none;-webkit-user-select:none}
+.swipe.drag .mi{transition:none}
+.swipe.hint .mi{animation:nudge 1s .6s ease-in-out}
+@keyframes nudge{0%,100%{transform:none}35%,55%{transform:translateX(-44px)}}
 .mi.pri small{color:color-mix(in srgb,var(--on) 70%,transparent)}
 .mi b{font:700 15px Sora,sans-serif;color:var(--mut)}
 .ver{text-align:center;font-size:13px;color:var(--mut)}
@@ -224,7 +227,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='0.10';
+const VERSION='0.11';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -324,14 +327,29 @@ const ICON={
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>'};
 function renderHome(){
   const live=S&&!over(S);
-  $('menu').innerHTML=(live?'<div class="mrow"><button class="mi pri" id="mResume">'+ICON.play+'<span>Reprendre la partie<small>'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'</small></span></button><button class="mx" id="mCancel" aria-label="Annuler la partie en cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>':'')+
+  $('menu').innerHTML=(live?'<div class="swipe" id="sw"><button class="act" id="mCancel" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Annuler</button><button class="mi pri" id="mResume" aria-label="Reprendre la partie (glisser vers la gauche pour l’annuler)">'+ICON.play+'<span>Reprendre la partie<small>'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'</small></span></button></div>':'')+
     '<button class="mi'+(live?'':' pri')+'" id="mNew">'+ICON.plus+'<span>Nouvelle partie</span></button>'+
     '<button class="mi" id="mScores">'+ICON.list+'<span>Scores<small>'+(H.length?H.length+' partie'+(H.length>1?'s':'')+' terminée'+(H.length>1?'s':''):'Aucune partie terminée')+'</small></span></button>';
   $('verHome').textContent='Version '+VERSION;
-  if($('mResume')){$('mResume').onclick=()=>show('game');$('mCancel').onclick=()=>{
-    openDlg('<h2 id="dt">Annuler la partie en cours ?</h2><p class="hint">'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'. Les points notés seront perdus et la partie ne comptera pas dans les scores.</p><div class="acts"><button class="btn no" id="cx">Garder</button><button class="btn pri" id="ok" style="background:var(--red);border-color:var(--red)">Annuler la partie</button></div>');
-    $('cx').onclick=closeDlg;$('ok').onclick=()=>{S=null;save();closeDlg();renderHome()};}}
+  if($('mResume'))swipeRow();
   $('mNew').onclick=setupDlg;$('mScores').onclick=()=>show('scores');
+}
+/* Resume row: swipe left to reveal "Annuler", like an iOS list row. */
+let nudged=false;
+function swipeRow(){
+  const sw=$('sw'),fg=$('mResume'),W=110;let x0=null,y0=0,dx=0,open=false,moved=false,lock=null;
+  const setOpen=o=>{open=o;fg.style.transform=o?'translateX(-'+W+'px)':''};
+  sw.addEventListener('pointerdown',e=>{if(e.target.closest('#mCancel'))return;x0=e.clientX;y0=e.clientY;dx=open?-W:0;moved=false;lock=null});
+  sw.addEventListener('pointermove',e=>{if(x0==null)return;const mx=e.clientX-x0,my=e.clientY-y0;
+    if(lock==null&&(Math.abs(mx)>8||Math.abs(my)>8)){lock=Math.abs(mx)>Math.abs(my)?'x':'y';if(lock==='x'){try{sw.setPointerCapture(e.pointerId)}catch(_){}sw.classList.add('drag')}}
+    if(lock!=='x')return;moved=true;let v=(open?-W:0)+mx;if(v<-W)v=-W+(v+W)*0.3;dx=Math.min(0,v);fg.style.transform='translateX('+dx+'px)'});
+  const up=()=>{if(x0==null)return;x0=null;sw.classList.remove('drag');if(lock==='x')setOpen(dx<-W/2)};
+  sw.addEventListener('pointerup',up);sw.addEventListener('pointercancel',up);
+  fg.onclick=()=>{if(moved){moved=false;return}if(open)return setOpen(false);show('game')};
+  $('mCancel').onclick=()=>{
+    openDlg('<h2 id="dt">Annuler la partie en cours ?</h2><p class="hint">'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'. Les points notés seront perdus et la partie ne comptera pas dans les scores.</p><div class="acts"><button class="btn no" id="cx">Garder</button><button class="btn pri" id="ok" style="background:var(--red);border-color:var(--red)">Annuler la partie</button></div>');
+    $('cx').onclick=()=>{closeDlg();setOpen(false)};$('ok').onclick=()=>{S=null;save();closeDlg();renderHome()};};
+  if(!nudged){nudged=true;sw.classList.add('hint')}
 }
 function renderScores(){
   if(!H.length){$('scores').innerHTML='<div class="empty"><b>Pas encore de scores</b>Chaque partie terminée s’enregistre ici, avec les noms, la date et la grille complète.</div>';return}
