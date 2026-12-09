@@ -229,7 +229,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='0.17';
+const VERSION='0.18';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -283,12 +283,14 @@ const over=st=>st.players.every((_,p)=>filled(st,p)===CATS.length);
 const round=st=>Math.min(CATS.length,Math.min(...st.players.map((_,p)=>filled(st,p)))+1);
 const ranking=st=>{const R=st.players.map((n,p)=>({n,t:calc(st,p).total})).sort((a,b)=>b.t-a.t);let pos=0;R.forEach((r,i)=>{if(i===0||r.t<R[i-1].t)pos=i+1;r.pos=pos});return R};
 const fmtDate=(t,o)=>new Intl.DateTimeFormat('fr-FR',o).format(new Date(t));
+/* Playing time runs from the first score noted to the end of the game. */
+const dur=g=>{if(!g.t0||!(g.end>=g.t0))return '';const m=Math.round((g.end-g.t0)/60000);return m<1?'moins d’1 min':m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
 
 /* Finished games, and only those, live in the score history; a correction after the end updates the entry. */
 function syncHistory(){
   if(!S)return;
   const i=H.findIndex(h=>h.id===S.id);
-  if(over(S)){const e={id:S.id,end:i>=0?H[i].end:Date.now(),players:S.players.slice(),scores:JSON.parse(JSON.stringify(S.scores))};if(i>=0)H[i]=e;else H.unshift(e)}
+  if(over(S)){const e={id:S.id,t0:S.t0,end:i>=0?H[i].end:Date.now(),players:S.players.slice(),scores:JSON.parse(JSON.stringify(S.scores))};if(i>=0)H[i]=e;else H.unshift(e)}
   else if(i>=0)H.splice(i,1);
 }
 
@@ -363,12 +365,12 @@ function renderScores(){
   if(!H.length){$('scores').innerHTML='<div class="empty"><b>Pas encore de scores</b>Chaque partie terminée s’enregistre ici, avec les noms, la date et la grille complète.</div>';return}
   let best=null;for(const g of H)for(const r of ranking(g))if(!best||r.t>best.t)best={t:r.t,n:r.n,end:g.end};
   $('scores').innerHTML='<div class="rec"><b>'+best.t+'</b><span>Record · <strong>'+esc(best.n)+'</strong> · '+fmtDate(best.end,{day:'numeric',month:'short',year:'numeric'})+'</span></div><div class="games">'+
-    H.slice().sort((a,b)=>b.end-a.end).map(g=>{const R=ranking(g);return '<button class="gm" data-id="'+esc(g.id)+'"><div class="dt"><span>'+fmtDate(g.end,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</span><span>'+fmtDate(g.end,{hour:'2-digit',minute:'2-digit'})+'</span></div><div class="ps">'+R.map(r=>'<span'+(r.pos===1?' class="w"':'')+'>'+esc(r.n)+'<b>'+r.t+'</b></span>').join('')+'</div></button>'}).join('')+'</div>';
+    H.slice().sort((a,b)=>b.end-a.end).map(g=>{const R=ranking(g);return '<button class="gm" data-id="'+esc(g.id)+'"><div class="dt"><span>'+fmtDate(g.end,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</span><span>'+fmtDate(g.end,{hour:'2-digit',minute:'2-digit'})+(dur(g)?' · '+dur(g):'')+'</span></div><div class="ps">'+R.map(r=>'<span'+(r.pos===1?' class="w"':'')+'>'+esc(r.n)+'<b>'+r.t+'</b></span>').join('')+'</div></button>'}).join('')+'</div>';
 }
 function renderDetail(){
   const g=H.find(h=>h.id===detailId);if(!g)return show('scores');
   const R=ranking(g);
-  $('detail').innerHTML='<div class="dhead"><h2>'+fmtDate(g.end,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h2><p>Terminée à '+fmtDate(g.end,{hour:'2-digit',minute:'2-digit'})+' · '+esc(R[0].n)+' gagne avec '+R[0].t+' points</p></div>'+
+  $('detail').innerHTML='<div class="dhead"><h2>'+fmtDate(g.end,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h2><p>Terminée à '+fmtDate(g.end,{hour:'2-digit',minute:'2-digit'})+(dur(g)?' · partie de '+dur(g):'')+' · '+esc(R[0].n)+' gagne avec '+R[0].t+' points</p></div>'+
     '<ol class="rank">'+R.map(r=>'<li><span class="pos">'+r.pos+'</span><span class="n">'+esc(r.n)+'</span><span class="p">'+r.t+'</span></li>').join('')+'</ol>'+
     '<div class="dgrid"><table>'+grid(g,{readonly:true})+'</table></div><button class="btn dang" id="del">Supprimer cette partie</button>';
   $('del').onclick=()=>{
@@ -411,6 +413,7 @@ function scoreDlg(p,cid){
 
 function setScore(p,cid,val){
   const prev=S.scores[p][cid]??null;if(prev===val)return;
+  if(!S.t0&&val!=null)S.t0=Date.now();
   const was=over(S);
   S.hist.push({p,c:cid,prev});if(S.hist.length>200)S.hist.shift();
   if(val==null)delete S.scores[p][cid];else S.scores[p][cid]=val;
