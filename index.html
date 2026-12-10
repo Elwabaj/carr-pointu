@@ -229,7 +229,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='0.18';
+const VERSION='0.19';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -336,7 +336,7 @@ function renderHome(){
     '<button class="mi" id="mScores">'+ICON.list+'<span>Scores<small>'+(H.length?H.length+' partie'+(H.length>1?'s':'')+' terminée'+(H.length>1?'s':''):'Aucune partie terminée')+'</small></span></button>';
   $('verHome').textContent='Version '+VERSION;
   if($('mResume'))swipeRow();
-  $('mNew').onclick=setupDlg;$('mScores').onclick=()=>show('scores');
+  $('mNew').onclick=setupDlg;$('mScores').onclick=()=>go('scores');
 }
 /* Resume row: swipe left to reveal "Annuler", like an iOS list row. */
 function swipeRow(){
@@ -352,7 +352,7 @@ function swipeRow(){
   const up=()=>{if(x0==null)return;x0=null;sw.classList.remove('drag');if(lock!=='x')return;
     if(sw.classList.contains('full')){sw.classList.add('gone');fg.style.transform='translateX(-100%)';act.style.width='100%';setTimeout(cancelGame,220)}else setOpen(dx<-W/2)};
   sw.addEventListener('pointerup',up);sw.addEventListener('pointercancel',up);
-  fg.onclick=()=>{if(moved){moved=false;return}if(open)return setOpen(false);show('game')};
+  fg.onclick=()=>{if(moved){moved=false;return}if(open)return setOpen(false);go('game')};
   $('mCancel').onclick=()=>{
     openDlg('<h2 id="dt">Annuler la partie en cours ?</h2><p class="hint">'+esc(S.players.join(', '))+' · tour '+round(S)+' / '+CATS.length+'. Les points notés seront perdus et la partie ne comptera pas dans les scores.</p><div class="acts"><button class="btn no" id="cx">Garder</button><button class="btn pri" id="ok" style="background:var(--red);border-color:var(--red)">Annuler la partie</button></div>');
     $('cx').onclick=()=>{closeDlg();setOpen(false)};$('ok').onclick=()=>{closeDlg();cancelGame()};};
@@ -375,7 +375,7 @@ function renderDetail(){
     '<div class="dgrid"><table>'+grid(g,{readonly:true})+'</table></div><button class="btn dang" id="del">Supprimer cette partie</button>';
   $('del').onclick=()=>{
     openDlg('<h2 id="dt">Supprimer cette partie ?</h2><p class="hint">Elle disparaîtra des scores. Cette action est définitive.</p><div class="acts"><button class="btn no" id="cx">Annuler</button><button class="btn pri" id="ok" style="background:var(--red);border-color:var(--red)">Supprimer</button></div>');
-    $('cx').onclick=closeDlg;$('ok').onclick=()=>{H=H.filter(h=>h.id!==g.id);save();closeDlg();show('scores')};
+    $('cx').onclick=closeDlg;$('ok').onclick=()=>{H=H.filter(h=>h.id!==g.id);save();closeDlg();goBack()};
   };
 }
 
@@ -433,7 +433,7 @@ let tt;
 function toast(m,label='Annuler',fn=undo){$('tmsg').textContent=m;$('tundo').textContent=label;$('tundo').onclick=fn;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(hideToast,5000)}
 function hideToast(){$('toast').classList.remove('on')}
 
-function begin(names){S=fresh(names);closeDlg();show('game');$('sheet').scrollTo(0,0)}
+function begin(names){S=fresh(names);closeDlg();view==='game'?show('game'):go('game');$('sheet').scrollTo(0,0)}
 function setupDlg(){
   const names=S?S.players.slice():['',''],live=S&&!over(S)&&CATS.some(c=>S.scores.some(s=>s[c.id]!=null));
   const draw=()=>{
@@ -454,7 +454,7 @@ function endDlg(){
   openDlg('<h2 id="dt">Partie terminée</h2><p class="hint">'+esc(R[0].n)+' gagne avec '+R[0].t+' points. La partie est enregistrée dans les scores.</p><ol class="rank">'+R.map(r=>'<li><span class="pos">'+r.pos+'</span><span class="n">'+esc(r.n)+'</span><span class="p">'+r.t+'</span></li>').join('')+'</ol><div class="acts"><button class="btn" id="cx">Voir la feuille</button><button class="btn pri" id="rev">Revanche</button></div><div class="acts"><button class="btn no" id="home">Retour au menu</button></div>');
   $('cx').onclick=closeDlg;
   $('rev').onclick=()=>begin(S.players.slice());
-  $('home').onclick=()=>{closeDlg();show('home')};
+  $('home').onclick=()=>{closeDlg();goBack()};
 }
 
 function renameDlg(p){
@@ -468,9 +468,27 @@ $('sheet').addEventListener('click',e=>{
   const b=e.target.closest('button.c');if(b)return scoreDlg(+b.dataset.p,b.dataset.c);
   const h=e.target.closest('th.pl[data-p]');if(h)renameDlg(+h.dataset.p);
 });
-$('scores').addEventListener('click',e=>{const g=e.target.closest('.gm');if(g)show('detail',g.dataset.id)});
-$('hb').onclick=()=>show(view==='detail'?'scores':'home');
-$('tomenu').onclick=()=>show('home');
+$('scores').addEventListener('click',e=>{const g=e.target.closest('.gm');if(g)go('detail',g.dataset.id)});
+$('hb').onclick=goBack;
+$('tomenu').onclick=goBack;
+/* Screens are history entries, so the browser's own back (Safari edge swipe, Android back button) works too. */
+const BACK={game:'home',scores:'home',detail:'scores'};let depth=0;
+function go(v,id){show(v,id);try{history.pushState({v,id:detailId,d:depth+1},'','#'+(v==='game'?'partie':v));depth++}catch(e){}}
+function goBack(){if(depth>0)history.back();else show(BACK[view]||'home')}
+window.addEventListener('popstate',e=>{const st=e.state||{v:'home',d:0};depth=st.d||0;closeDlg();show(st.v||'home',st.id)});
+/* Swipe from left to right to go back, as in most apps; skipped when the touch starts in content that can still scroll left. */
+{const app=$('app');let x0=null,y0=0,dx=0,lock=null,t0=0;
+  const canScrollLeft=el=>{for(;el&&el!==app;el=el.parentElement)if(el.scrollLeft>0&&el.scrollWidth>el.clientWidth)return true;return false};
+  document.addEventListener('touchstart',e=>{x0=null;if(!BACK[view]||$('modal').classList.contains('open')||e.touches.length>1||canScrollLeft(e.target))return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=null;t0=Date.now()},{passive:true});
+  document.addEventListener('touchmove',e=>{if(x0==null)return;const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;
+    if(lock==null&&(Math.abs(mx)>10||Math.abs(my)>10))lock=mx>0&&mx>Math.abs(my)*1.2?'x':'y';
+    if(lock!=='x')return;e.preventDefault();dx=Math.max(0,mx);app.style.transition='none';app.style.transform='translateX('+dx+'px)'},{passive:false});
+  const end=()=>{if(x0==null)return;x0=null;if(lock!=='x')return;
+    const W=app.offsetWidth,ok=dx>W*0.35||(dx>40&&dx/Math.max(1,Date.now()-t0)>0.5);
+    app.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';app.style.transform=ok?'translateX('+W+'px)':'';
+    if(ok)setTimeout(()=>{app.style.transition='none';app.style.transform='';goBack();requestAnimationFrame(()=>{app.style.transition=''})},200)};
+  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);}
 $('bd').onclick=closeDlg;
 /* Swipe the sheet down to close it, as on iOS. */
 {const dlg=$('dlg'),bd=$('bd');let sy=null,dy=0,t0=0;
@@ -499,6 +517,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdat
 function start(d){
   S=valid(d&&d.S)?d.S:load();H=Array.isArray(d&&d.H)?d.H:loadH();
   if(S){S.scores.forEach(x=>delete x.ch);S.hist=(S.hist||[]).filter(h=>h.c!=='ch');if(!S.id)S.id=uid();syncHistory();save()}
+  try{history.replaceState({v:'home',d:0},'',location.pathname+location.search)}catch(e){}
   show('home');checkUpdate();
 }
 window.claude?.hot?.snapshot?.(()=>({S,H}));
