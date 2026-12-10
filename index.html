@@ -28,7 +28,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
-.app{height:100%;display:flex;flex-direction:column}
+.app{height:100%;position:relative;overflow:hidden}
 header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
 .logo{display:flex;align-items:center;gap:10px}
 .logo h1{font:800 24px/1 Sora,sans-serif;letter-spacing:-.03em;margin:0;white-space:nowrap}
@@ -132,10 +132,11 @@ tr.tot .sv{font-size:22px;padding:12px 4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 .mark{display:block}
-.view{display:none;flex:1;min-height:0;flex-direction:column}
-body[data-view=home] #vHome,body[data-view=game] #vGame,body[data-view=scores] #vScores,body[data-view=detail] #vDetail{display:flex}
-body[data-view=home] header{display:none}
-body:not([data-view=game]) .round{display:none}
+.view{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg)}
+.view.on{display:flex;z-index:1}
+.view.under{display:flex;z-index:0}
+.view.under::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none}
+.view.on.moving{box-shadow:-1px 0 0 var(--line),-24px 0 48px rgba(0,0,0,.9)}
 .hb{display:flex;align-items:center;gap:6px;height:44px;margin-left:-6px;padding:0 6px;border-radius:12px}
 .hb .chev{width:18px;height:18px;color:var(--mut)}
 .hb .mark{width:30px;height:30px}
@@ -162,7 +163,7 @@ body:not([data-view=game]) .round{display:none}
 .mi.pri small{color:color-mix(in srgb,var(--on) 70%,transparent)}
 .mi b{font:700 15px Sora,sans-serif;color:var(--mut)}
 .ver{text-align:center;font-size:13px;color:var(--mut)}
-.page{overflow:auto;overscroll-behavior:contain;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.page{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .wrap{max-width:720px;width:100%;margin:0 auto}
 .rec{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:var(--tint);border:1px solid color-mix(in srgb,var(--cob) 30%,transparent);margin-bottom:18px}
 .rec b{font:800 34px/1 Sora,sans-serif;color:var(--cob);letter-spacing:-.02em}
@@ -191,11 +192,6 @@ span.c:hover{background:none}
 </head>
 <body data-view="home">
 <div class="app" id="app">
-  <header>
-    <button class="hb" id="hb" aria-label="Retour au menu"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><svg class="mark" data-mark aria-hidden="true"></svg></button>
-    <div class="logo"><h1 id="htitle">Carré pointu</h1></div>
-    <div class="round" id="round"></div>
-  </header>
 
   <section class="view home" id="vHome">
     <div class="hero">
@@ -207,6 +203,7 @@ span.c:hover{background:none}
   </section>
 
   <section class="view" id="vGame">
+    <header><button class="hb" aria-label="Retour au menu"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><svg class="mark" data-mark aria-hidden="true"></svg></button><div class="logo"><h1>Carré pointu</h1></div><div class="round" id="round"></div></header>
     <main class="sheet" id="sheet">
       <table id="tbl"></table>
       <p class="note" id="note"></p>
@@ -218,8 +215,8 @@ span.c:hover{background:none}
     </div>
   </section>
 
-  <section class="view page" id="vScores"><div class="wrap" id="scores"></div></section>
-  <section class="view page" id="vDetail"><div class="wrap" id="detail"></div></section>
+  <section class="view" id="vScores"><header><button class="hb" aria-label="Retour au menu"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><svg class="mark" data-mark aria-hidden="true"></svg></button><div class="logo"><h1>Scores</h1></div></header><div class="page" id="pScores"><div class="wrap" id="scores"></div></div></section>
+  <section class="view" id="vDetail"><header><button class="hb" aria-label="Retour aux scores"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><svg class="mark" data-mark aria-hidden="true"></svg></button><div class="logo"><h1>Partie</h1></div></header><div class="page" id="pDetail"><div class="wrap" id="detail"></div></div></section>
 </div>
 <div id="modal">
   <div class="bd" id="bd"></div>
@@ -229,7 +226,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='0.19';
+const VERSION='0.20';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -313,17 +310,17 @@ function grid(st,o={}){
 
 /* ---------- views ---------- */
 let view='home',detailId=null;
+const VIEWS={home:'vHome',game:'vGame',scores:'vScores',detail:'vDetail'};
 function show(v,id){
   view=v;if(id!==undefined)detailId=id;
   if(v!=='game')hideToast();
   document.body.dataset.view=v;
-  $('htitle').textContent=v==='scores'?'Scores':v==='detail'?'Partie':'Carré pointu';
-  $('hb').setAttribute('aria-label',v==='detail'?'Retour aux scores':'Retour au menu');
+  for(const k in VIEWS)$(VIEWS[k]).classList.toggle('on',k===v);
   if(v==='home')renderHome();
   if(v==='game'){render();focusCur()}
   if(v==='scores')renderScores();
   if(v==='detail')renderDetail();
-  const pg={scores:'vScores',detail:'vDetail'}[v];if(pg)$(pg).scrollTo(0,0);
+  const pg={scores:'pScores',detail:'pDetail'}[v];if(pg)$(pg).scrollTo(0,0);
 }
 const ICON={
   play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>',
@@ -469,25 +466,32 @@ $('sheet').addEventListener('click',e=>{
   const h=e.target.closest('th.pl[data-p]');if(h)renameDlg(+h.dataset.p);
 });
 $('scores').addEventListener('click',e=>{const g=e.target.closest('.gm');if(g)go('detail',g.dataset.id)});
-$('hb').onclick=goBack;
+document.querySelectorAll('.hb').forEach(b=>b.onclick=goBack);
 $('tomenu').onclick=goBack;
 /* Screens are history entries, so the browser's own back (Safari edge swipe, Android back button) works too. */
 const BACK={game:'home',scores:'home',detail:'scores'};let depth=0;
 function go(v,id){show(v,id);try{history.pushState({v,id:detailId,d:depth+1},'','#'+(v==='game'?'partie':v));depth++}catch(e){}}
 function goBack(){if(depth>0)history.back();else show(BACK[view]||'home')}
-window.addEventListener('popstate',e=>{const st=e.state||{v:'home',d:0};depth=st.d||0;closeDlg();show(st.v||'home',st.id)});
-/* Swipe from left to right to go back, as in most apps; skipped when the touch starts in content that can still scroll left. */
-{const app=$('app');let x0=null,y0=0,dx=0,lock=null,t0=0;
+let skipPop=false;
+window.addEventListener('popstate',e=>{const st=e.state||{v:'home',d:0};depth=st.d||0;if(skipPop){skipPop=false;return}closeDlg();show(st.v||'home',st.id)});
+/* Swipe from left to right to go back: the previous screen shows underneath from the first pixel, as on iOS.
+   Skipped when the touch starts in content that can still scroll left. */
+{const app=$('app');let x0=null,y0=0,dx=0,lock=null,t0=0,cur=null,under=null;
   const canScrollLeft=el=>{for(;el&&el!==app;el=el.parentElement)if(el.scrollLeft>0&&el.scrollWidth>el.clientWidth)return true;return false};
-  document.addEventListener('touchstart',e=>{x0=null;if(!BACK[view]||$('modal').classList.contains('open')||e.touches.length>1||canScrollLeft(e.target))return;
+  const paint=(x,W)=>{const p=Math.min(1,x/W);cur.style.transform='translateX('+x+'px)';under.style.transform='translateX('+(-30*(1-p))+'%)';under.style.setProperty('--dim',(0.5*(1-p)).toFixed(3))};
+  const anim=on=>[cur,under].forEach(el=>el.style.transition=on?'transform .24s cubic-bezier(.2,.8,.2,1)':'none');
+  const clean=()=>{[cur,under].forEach(el=>{el.style.transition='';el.style.transform='';el.style.removeProperty('--dim')});cur.classList.remove('moving');under.classList.remove('under');cur=under=null};
+  document.addEventListener('touchstart',e=>{x0=null;if(cur||!BACK[view]||$('modal').classList.contains('open')||e.touches.length>1||canScrollLeft(e.target))return;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=null;t0=Date.now()},{passive:true});
   document.addEventListener('touchmove',e=>{if(x0==null)return;const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;
-    if(lock==null&&(Math.abs(mx)>10||Math.abs(my)>10))lock=mx>0&&mx>Math.abs(my)*1.2?'x':'y';
-    if(lock!=='x')return;e.preventDefault();dx=Math.max(0,mx);app.style.transition='none';app.style.transform='translateX('+dx+'px)'},{passive:false});
-  const end=()=>{if(x0==null)return;x0=null;if(lock!=='x')return;
+    if(lock==null&&(Math.abs(mx)>10||Math.abs(my)>10)){lock=mx>0&&mx>Math.abs(my)*1.2?'x':'y';
+      if(lock==='x'){const prev=BACK[view];if(prev==='home')renderHome();if(prev==='scores')renderScores();
+        cur=$(VIEWS[view]);under=$(VIEWS[prev]);under.classList.add('under');cur.classList.add('moving');anim(false)}}
+    if(lock!=='x')return;e.preventDefault();dx=Math.max(0,mx);paint(dx,app.offsetWidth)},{passive:false});
+  const end=()=>{if(x0==null)return;x0=null;if(lock!=='x'||!cur)return;
     const W=app.offsetWidth,ok=dx>W*0.35||(dx>40&&dx/Math.max(1,Date.now()-t0)>0.5);
-    app.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';app.style.transform=ok?'translateX('+W+'px)':'';
-    if(ok)setTimeout(()=>{app.style.transition='none';app.style.transform='';goBack();requestAnimationFrame(()=>{app.style.transition=''})},200)};
+    anim(true);paint(ok?W:0,W);
+    setTimeout(()=>{const prev=BACK[view];clean();if(ok){show(prev);if(depth>0){skipPop=true;history.back()}}},240)};
   document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);}
 $('bd').onclick=closeDlg;
 /* Swipe the sheet down to close it, as on iOS. */
