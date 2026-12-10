@@ -226,7 +226,7 @@ span.c:hover{background:none}
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Annuler</button></div>
 <script>
 {
-const VERSION='0.20';
+const VERSION='0.21';
 const CATS=[
 {id:'u1',name:'As',n:1,hint:'Total des dés montrant 1'},
 {id:'u2',name:'Deux',n:2,hint:'Total des dés montrant 2'},
@@ -468,12 +468,10 @@ $('sheet').addEventListener('click',e=>{
 $('scores').addEventListener('click',e=>{const g=e.target.closest('.gm');if(g)go('detail',g.dataset.id)});
 document.querySelectorAll('.hb').forEach(b=>b.onclick=goBack);
 $('tomenu').onclick=goBack;
-/* Screens are history entries, so the browser's own back (Safari edge swipe, Android back button) works too. */
-const BACK={game:'home',scores:'home',detail:'scores'};let depth=0;
-function go(v,id){show(v,id);try{history.pushState({v,id:detailId,d:depth+1},'','#'+(v==='game'?'partie':v));depth++}catch(e){}}
-function goBack(){if(depth>0)history.back();else show(BACK[view]||'home')}
-let skipPop=false;
-window.addEventListener('popstate',e=>{const st=e.state||{v:'home',d:0};depth=st.d||0;if(skipPop){skipPop=false;return}closeDlg();show(st.v||'home',st.id)});
+/* Navigation stays inside the app: no browser history entries, so Safari offers no forward swipe on the menu. */
+const BACK={game:'home',scores:'home',detail:'scores'};
+function go(v,id){show(v,id)}
+function goBack(){show(BACK[view]||'home')}
 /* Swipe from left to right to go back: the previous screen shows underneath from the first pixel, as on iOS.
    Skipped when the touch starts in content that can still scroll left. */
 {const app=$('app');let x0=null,y0=0,dx=0,lock=null,t0=0,cur=null,under=null;
@@ -491,7 +489,7 @@ window.addEventListener('popstate',e=>{const st=e.state||{v:'home',d:0};depth=st
   const end=()=>{if(x0==null)return;x0=null;if(lock!=='x'||!cur)return;
     const W=app.offsetWidth,ok=dx>W*0.35||(dx>40&&dx/Math.max(1,Date.now()-t0)>0.5);
     anim(true);paint(ok?W:0,W);
-    setTimeout(()=>{const prev=BACK[view];clean();if(ok){show(prev);if(depth>0){skipPop=true;history.back()}}},240)};
+    setTimeout(()=>{const prev=BACK[view];clean();if(ok)show(prev)},240)};
   document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);}
 $('bd').onclick=closeDlg;
 /* Swipe the sheet down to close it, as on iOS. */
@@ -521,7 +519,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdat
 function start(d){
   S=valid(d&&d.S)?d.S:load();H=Array.isArray(d&&d.H)?d.H:loadH();
   if(S){S.scores.forEach(x=>delete x.ch);S.hist=(S.hist||[]).filter(h=>h.c!=='ch');if(!S.id)S.id=uid();syncHistory();save()}
-  try{history.replaceState({v:'home',d:0},'',location.pathname+location.search)}catch(e){}
+  try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   show('home');checkUpdate();
 }
 window.claude?.hot?.snapshot?.(()=>({S,H}));
